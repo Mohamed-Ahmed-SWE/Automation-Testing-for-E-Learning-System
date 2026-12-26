@@ -1,0 +1,40 @@
+name: Tests
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  library-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Look for known security problems in Selenium
+        run: |
+          version=$(grep -A1 '<artifactId>selenium-java<' pom.xml | sed -n 's/.*<version>\(.*\)<.*/\1/p')
+          test -n "$version"
+          curl -sSf https://api.osv.dev/v1/query \
+            -d "{\"version\": \"$version\", \"package\": {\"name\": \"org.seleniumhq.selenium:selenium-java\", \"ecosystem\": \"Maven\"}}" \
+            -o result.json
+          cat result.json
+          test "$(tr -d '[:space:]' < result.json)" = "{}"
+
+  tests:
+    strategy:
+      matrix:
+        include:
+          - os: ubuntu-latest
+            command: ./mvnw --batch-mode test
+          - os: windows-latest
+            command: .\mvnw.cmd --batch-mode test "-Dbrowser=edge"
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - name: Run the tests in a real browser
+        run: ${{ matrix.command }}
