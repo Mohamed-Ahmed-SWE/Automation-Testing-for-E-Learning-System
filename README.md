@@ -88,6 +88,13 @@ flowchart LR
 
 The tests use a new user every time, so you can run them again and again.
 
+## Team
+
+- Mohamed Ahmed
+- Abdelrahman Mahdy
+- Fady Mahrous
+- Kirellos
+
 ## License
 
 [MIT](LICENSE)
