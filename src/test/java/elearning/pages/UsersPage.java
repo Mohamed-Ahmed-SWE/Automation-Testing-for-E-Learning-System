@@ -9,7 +9,6 @@ import org.openqa.selenium.support.ui.ExpectedConditions;
 public class UsersPage extends Page {
     private static final By ADD_USER = By.xpath("/html/body/div[1]/header/div/div[1]/button");
     private static final By SAVE = By.xpath("/html/body/div[1]/header/div/div[2]/div[2]/form/div[2]/button");
-    private static final By BODY = By.tagName("body");
 
     private UsersPage(WebDriver driver) {
         super(driver);
@@ -20,7 +19,7 @@ public class UsersPage extends Page {
         driver.get(address + "/user");
         LoginPage login = new LoginPage(driver);
         login.logIn(admin);
-        login.wait.until(ExpectedConditions.presenceOfElementLocated(ADD_USER));
+        login.waitFor("The admin could not open the users page").until(ExpectedConditions.presenceOfElementLocated(ADD_USER));
         return new UsersPage(driver);
     }
 
@@ -32,7 +31,8 @@ public class UsersPage extends Page {
         click(SAVE);
     }
 
+    /** The real site shows the email only after a click on the user, so the test reads the whole page. */
     public void waitForUser(User user) {
-        wait.until(ExpectedConditions.textToBePresentInElementLocated(BODY, user.email()));
+        waitFor("The new user is not in the list").until(page -> driver.getPageSource().contains(user.email()));
     }
 }

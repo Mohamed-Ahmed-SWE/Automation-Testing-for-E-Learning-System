@@ -6,6 +6,7 @@ import org.openqa.selenium.JavascriptExecutor;
 import org.openqa.selenium.WebDriver;
 import org.openqa.selenium.WebElement;
 import org.openqa.selenium.support.ui.ExpectedConditions;
+import org.openqa.selenium.support.ui.Wait;
 import org.openqa.selenium.support.ui.WebDriverWait;
 
 /** What every page with a form can do. The tests never look for buttons or fields themselves. */
@@ -16,28 +17,33 @@ public abstract class Page {
     protected static final By SUBMIT = By.cssSelector("button.btn.bu");
     private static final By ERROR = By.cssSelector(".alert-danger, .invalid-feedback, .text-danger");
 
+    private static final Duration LONGEST_WAIT = Duration.ofSeconds(10);
+
     protected final WebDriver driver;
-    protected final WebDriverWait wait;
     private final String formAddress;
 
     protected Page(WebDriver driver) {
         this.driver = driver;
-        this.wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-        wait.until(ExpectedConditions.presenceOfElementLocated(EMAIL));
+        waitFor("The page has no form").until(ExpectedConditions.presenceOfElementLocated(EMAIL));
         this.formAddress = driver.getCurrentUrl();
     }
 
     /** A correct form takes the user to another page. */
     public void waitUntilLeft() {
-        wait.until(ExpectedConditions.not(ExpectedConditions.urlToBe(formAddress)));
+        waitFor("The site did not accept the form")
+                .until(ExpectedConditions.not(ExpectedConditions.urlToBe(formAddress)));
     }
 
-    /** The error of the site or, when the browser itself refused the email, the error of the browser. */
+    /**
+     * The error of the site or, when the browser itself refused the email, the error of the browser. The users
+     * page of the real site closes its form and hides the error inside it, so a hidden error counts too.
+     */
     public String waitForError() {
-        return wait.until(page -> {
+        return waitFor("The site did not show an error").until(page -> {
             for (WebElement error : driver.findElements(ERROR)) {
-                if (error.isDisplayed() && !error.getText().isBlank()) {
-                    return error.getText();
+                String text = error.getDomProperty("textContent");
+                if (text != null && !text.isBlank()) {
+                    return text.strip();
                 }
             }
             Object refused = ((JavascriptExecutor) driver).executeScript(
@@ -47,13 +53,19 @@ public abstract class Page {
         });
     }
 
+    /** The message explains what went wrong when the wait ends without a result. */
+    protected Wait<WebDriver> waitFor(String message) {
+        return new WebDriverWait(driver, LONGEST_WAIT).withMessage(message);
+    }
+
     protected void type(By field, String text) {
-        WebElement input = wait.until(ExpectedConditions.elementToBeClickable(field));
+        WebElement input = waitFor("There is no field " + field)
+                .until(ExpectedConditions.elementToBeClickable(field));
         input.clear();
         input.sendKeys(text);
     }
 
     protected void click(By button) {
-        wait.until(ExpectedConditions.elementToBeClickable(button)).click();
+        waitFor("There is no button " + button).until(ExpectedConditions.elementToBeClickable(button)).click();
     }
 }
