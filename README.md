@@ -6,7 +6,11 @@ Nine automated tests for an e-learning site. They open a real browser with [Sele
 
 ## Demo video
 
-<!-- PUT THE VIDEO LINK HERE -->
+
+
+https://github.com/user-attachments/assets/abecdea8-c1dc-4984-b0da-1b72979b61f4
+
+
 [Watch the demo](docs/demo.mp4)
 
 ## The tests
